@@ -2,6 +2,7 @@ package parser
 
 import (
 	"net"
+	"strings"
 
 	"github.com/activecm/rita-legacy/parser/parsetypes"
 	"github.com/activecm/rita-legacy/pkg/data"
@@ -41,10 +42,22 @@ func parseDNSEntry(parseDNS *parsetypes.DNS, filter filter, retVals ParseResults
 		return
 	}
 
+	// reverse DNS lookups are not domains of interest
+	if isReverseDNSQuery(domain) {
+		return
+	}
+
 	srcUniqIP := data.NewUniqueIP(srcIP, parseDNS.AgentUUID, parseDNS.AgentHostname)
 
 	updateExplodedDNSbyDNS(domain, retVals)
 	updateHostnamesByDNS(srcUniqIP, domain, parseDNS, retVals)
+}
+
+// isReverseDNSQuery returns true if the domain is an IPv4 (in-addr.arpa) or
+// IPv6 (ip6.arpa) reverse DNS lookup
+func isReverseDNSQuery(domain string) bool {
+	domain = strings.ToLower(domain)
+	return strings.HasSuffix(domain, "in-addr.arpa") || strings.HasSuffix(domain, "ip6.arpa")
 }
 
 func updateExplodedDNSbyDNS(domain string, retVals ParseResults) {
